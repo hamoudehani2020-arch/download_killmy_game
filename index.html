@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تحميل لعبة Call Me Game</title>
+  <style>
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      background-color: #121212;
+      color: #ffffff;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: #1f1f1f;
+      padding: 15px 20px;
+      border-bottom: 2px solid #ff4500;
+    }
+    .menu-btn {
+      font-size: 28px;
+      background: none;
+      border: none;
+      color: #ff4500;
+      cursor: pointer;
+    }
+    .download-section {
+      margin-top: 60px;
+      padding: 20px;
+    }
+    .download-btn {
+      display: inline-block;
+      background-color: #ff4500;
+      color: white;
+      padding: 15px 30px;
+      font-size: 20px;
+      font-weight: bold;
+      text-decoration: none;
+      border-radius: 10px;
+      margin-top: 15px;
+    }
+    .admin-panel {
+      display: none;
+      background-color: #1e1e1e;
+      margin: 30px auto;
+      padding: 20px;
+      width: 85%;
+      max-width: 400px;
+      border-radius: 12px;
+      border: 1px solid #ff4500;
+    }
+    input, button.action-btn {
+      width: 90%;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: none;
+      font-size: 16px;
+    }
+    button.action-btn {
+      background-color: #28a745;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- الشريط العلوي -->
+  <div class="navbar">
+    <span>موقع الألعاب الرسمي</span>
+    <button class="menu-btn" onclick="toggleAdmin()">☰</button>
+  </div>
+
+  <!-- بداية الصفحة: قسم التحميل -->
+  <div class="download-section">
+    <h1>لعبة Call Me Game</h1>
+    <p>تحميل مباشر وآمن على جهازك</p>
+    <a id="main-download-link" href="CallMeGame.apk" download="CallMeGame.apk" class="download-btn">
+      تحميل Call Me Game
+    </a>
+  </div>
+
+  <!-- لوحة الإدارة المحمية -->
+  <div id="admin-panel" class="admin-panel">
+    <h3>تسجيل دخول الإدارة</h3>
+    <input type="password" id="admin-pass" placeholder="أدخل كلمة السر">
+    <button class="action-btn" style="background-color: #ff4500;" onclick="verifyAdmin()">دخول</button>
+    <p id="status-msg"></p>
+    
+    <!-- هنا سيتم حقن زر اختيار الملف فقط بعد نجاح كلمة السر -->
+    <div id="secure-area"></div>
+  </div>
+
+  <script>
+    function toggleAdmin() {
+      const panel = document.getElementById('admin-panel');
+      panel.style.display = (panel.style.display === 'block') ? 'none' : 'block';
+    }
+
+    // التحقق من كلمة السر في Vercel
+    async function verifyAdmin() {
+      const password = document.getElementById('admin-pass').value;
+      const statusMsg = document.getElementById('status-msg');
+      const secureArea = document.getElementById('secure-area');
+
+      if (!password) {
+        statusMsg.style.color = "#ff5252";
+        statusMsg.innerText = "اكتب كلمة السر أولاً!";
+        return;
+      }
+
+      statusMsg.style.color = "#ffffff";
+      statusMsg.innerText = "جاري التحقق...";
+
+      try {
+        const response = await fetch('/api/upload', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': password
+          }
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          statusMsg.innerText = "";
+          // إظهار زر اختيار الملف القادم من السيرفر
+          secureArea.innerHTML = data.html;
+        } else {
+          secureArea.innerHTML = "";
+          statusMsg.style.color = "#ff5252";
+          statusMsg.innerText = data.error;
+        }
+      } catch (err) {
+        statusMsg.style.color = "#ff5252";
+        statusMsg.innerText = "خطأ في الاتصال بالسيرفر.";
+      }
+    }
+
+    // اختيار الملف من الذاكرة الداخلية وتحديث رابط التحميل
+    function publishFile() {
+      const fileInput = document.getElementById('file-picker');
+      const statusMsg = document.getElementById('status-msg');
+
+      if (!fileInput || fileInput.files.length === 0) {
+        statusMsg.style.color = "#ff5252";
+        statusMsg.innerText = "اختر ملف اللعبة من جهازك أولاً!";
+        return;
+      }
+
+      const selectedFile = fileInput.files[0];
+      const fileUrl = URL.createObjectURL(selectedFile);
+
+      const downloadBtn = document.getElementById('main-download-link');
+      downloadBtn.href = fileUrl;
+      downloadBtn.setAttribute('download', selectedFile.name);
+      downloadBtn.innerText = "تحميل " + selectedFile.name;
+
+      statusMsg.style.color = "#4caf50";
+      statusMsg.innerText = "تم تجهيز الملف بنجاح!";
+    }
+  </script>
+
+</body>
+</html>
